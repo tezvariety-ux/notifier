@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title id="docTitle">Notifier</title>
+<link id="appleIcon" rel="apple-touch-icon" href="">
+<link id="favicon" rel="icon" href="">
+<link id="manifestLink" rel="manifest" href="">
+<style>
+  :root { --bg:#111318; --card:#1b1e26; --line:#2a2f3a; --text:#eef0f4; --dim:#8a92a3; --accent:#5b8cff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text);
+         padding:calc(env(safe-area-inset-top) + 16px) 16px 32px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { color:var(--dim); margin:0 0 20px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 12px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:10px 0 6px; }
+  input, textarea, select { width:100%; background:#0d0f13; border:1px solid var(--line); color:var(--text);
+         border-radius:10px; padding:12px; font-size:16px; font-family:inherit; }
+  textarea { resize:vertical; min-height:70px; }
+  button { width:100%; border:0; border-radius:12px; padding:14px; font-size:16px; font-weight:600;
+         background:var(--accent); color:#fff; margin-top:12px; cursor:pointer; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  .row { display:flex; gap:12px; align-items:center; }
+  .icon-preview { width:64px; height:64px; border-radius:14px; background:#0d0f13 center/cover no-repeat;
+         border:1px solid var(--line); flex-shrink:0; }
+  .status { font-size:13px; color:var(--dim); margin-top:10px; min-height:18px; }
+  .preview { display:flex; gap:10px; background:#2a2d36; border-radius:14px; padding:10px 12px; }
+  .preview .pi { width:38px; height:38px; border-radius:9px; background:#0d0f13 center/cover no-repeat; flex-shrink:0; }
+  .preview b { font-size:14px; } .preview div div { font-size:13px; color:#c9cdd6; }
+</style>
+</head>
+<body>
+  <h1 id="heading">Notifier</h1>
+  <p class="sub">Set an app name and icon, then send notifications to this phone.</p>
+
+  <!-- 1. Branding -->
+  <div class="card">
+    <h2>App name &amp; icon</h2>
+    <div class="row">
+      <div class="icon-preview" id="iconPreview"></div>
+      <div style="flex:1">
+        <label for="appName" style="margin-top:0">App name</label>
+        <input id="appName" maxlength="30" placeholder="My App">
+      </div>
+    </div>
+    <label for="iconFile">Icon (square image works best)</label>
+    <input id="iconFile" type="file" accept="image/*">
+    <button class="ghost" id="saveBrand">Save name &amp; icon</button>
+    <div class="status" id="brandStatus"></div>
+  </div>
+
+  <!-- 2. Permission -->
+  <div class="card">
+    <h2>Permission</h2>
+    <button id="permBtn">Allow notifications</button>
+    <div class="status" id="permStatus"></div>
+  </div>
+
+  <!-- 3. Send -->
+  <div class="card">
+    <h2>Send a notification</h2>
+    <label for="nTitle">Title (blank = app name)</label>
+    <input id="nTitle" placeholder="">
+    <label for="nBody">Message</label>
+    <textarea id="nBody">Hello from your app 👋</textarea>
+    <label for="nDelay">When</label>
+    <select id="nDelay">
+      <option value="0">Now</option>
+      <option value="5">In 5 seconds</option>
+      <option value="30">In 30 seconds</option>
+      <option value="60">In 1 minute</option>
+      <option value="300">In 5 minutes</option>
+    </select>
+    <label>Preview</label>
+    <div class="preview"><div class="pi" id="pvIcon"></div><div><b id="pvTitle"></b><div id="pvBody"></div></div></div>
+    <button id="sendBtn">Send</button>
+    <div class="status" id="sendStatus"></div>
+  </div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULT_ICON = makeDefaultIcon();
+let settings = loadSettings();
+
+/* ---------- settings ---------- */
+function loadSettings() {
+  try { return Object.assign({ name: "Notifier", icon: DEFAULT_ICON }, JSON.parse(localStorage.getItem("notifier") || "{}")); }
+  catch { return { name: "Notifier", icon: DEFAULT_ICON }; }
+}
+function saveSettings() {
+  try { localStorage.setItem("notifier", JSON.stringify(settings)); } catch {}
+}
+
+/* Default icon: a coloured square with the first letter of the name */
+function makeDefaultIcon(letter = "N") {
+  const c = document.createElement("canvas"); c.width = c.height = 192;
+  const g = c.getContext("2d");
+  g.fillStyle = "#5b8cff"; g.fillRect(0, 0, 192, 192);
+  g.fillStyle = "#fff"; g.font = "bold 110px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(letter.toUpperCase(), 96, 104);
+  return c.toDataURL("image/png");
+}
+
+/* Resize any uploaded image to a 192x192 square PNG */
+function fileToIcon(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = 192;
+      const s = Math.min(img.width, img.height);
+      c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 192, 192);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* Apply name + icon to the page, home-screen icon and install manifest */
+function applyBranding() {
+  const { name, icon } = settings;
+  $("docTitle").textContent = name;
+  $("heading").textContent = name;
+  $("appName").value = name;
+  $("appleIcon").href = icon;   // iPhone uses this when you "Add to Home Screen"
+  $("favicon").href = icon;
+  $("iconPreview").style.backgroundImage = `url(${icon})`;
+  const manifest = {
+    name, short_name: name, start_url: location.href.split("#")[0], display: "standalone",
+    background_color: "#111318", theme_color: "#111318",
+    icons: [{ src: icon, sizes: "192x192", type: "image/png" }, { src: icon, sizes: "512x512", type: "image/png" }]
+  };
+  $("manifestLink").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
+  updatePreview();
+}
+
+function updatePreview() {
+  $("pvIcon").style.backgroundImage = `url(${settings.icon})`;
+  $("pvTitle").textContent = $("nTitle").value || settings.name;
+  $("pvBody").textContent = $("nBody").value;
+  $("nTitle").placeholder = settings.name;
+}
+
+/* ---------- service worker ---------- */
+let swReg = null;
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(e => console.warn("SW failed", e));
+}
+
+/* ---------- permission ---------- */
+function showPerm() {
+  if (!("Notification" in window)) {
+    const ios = /iPhone|iPad/.test(navigator.userAgent);
+    $("permStatus").textContent = ios
+      ? "On iPhone: tap Share → Add to Home Screen, then open the app from your home screen."
+      : "This browser doesn't support notifications.";
+    return;
+  }
+  $("permStatus").textContent = "Status: " + Notification.permission;
+}
+$("permBtn").onclick = async () => {
+  if (!("Notification" in window)) return showPerm();
+  await Notification.requestPermission();
+  showPerm();
+};
+
+/* ---------- send ---------- */
+async function notify(title, body) {
+  const opts = { body, icon: settings.icon, badge: settings.icon, tag: "n-" + Date.now(), vibrate: [100, 50, 100] };
+  const reg = swReg || (await navigator.serviceWorker?.ready.catch(() => null));
+  if (reg) return reg.showNotification(title, opts);   // needed on Android + iPhone
+  new Notification(title, opts);                         // desktop fallback
+}
+$("sendBtn").onclick = () => {
+  if (!("Notification" in window) || Notification.permission !== "granted") {
+    $("sendStatus").textContent = "Allow notifications first."; return;
+  }
+  const title = $("nTitle").value || settings.name, body = $("nBody").value;
+  const delay = +$("nDelay").value;
+  if (!delay) { notify(title, body); $("sendStatus").textContent = "Sent ✓"; return; }
+  $("sendStatus").textContent = `Scheduled in ${delay}s — keep the app open (it can be in the background briefly).`;
+  setTimeout(() => { notify(title, body); $("sendStatus").textContent = "Sent ✓"; }, delay * 1000);
+};
+
+/* ---------- branding events ---------- */
+$("iconFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  settings.icon = await fileToIcon(f);
+  settings.customIcon = true;
+  $("iconPreview").style.backgroundImage = `url(${settings.icon})`;
+  updatePreview();
+};
+$("saveBrand").onclick = () => {
+  const name = $("appName").value.trim() || "Notifier";
+  settings.name = name;
+  if (!settings.customIcon) settings.icon = makeDefaultIcon(name[0]);  // letter icon follows the name
+  saveSettings(); applyBranding();
+  $("brandStatus").textContent = "Saved ✓ — re-add to home screen to update the installed icon.";
+};
+["nTitle", "nBody"].forEach(id => $(id).addEventListener("input", updatePreview));
+
+if (!settings.customIcon) settings.icon = makeDefaultIcon(settings.name[0]);
+applyBranding(); showPerm();
+</script>
+</body>
+</html>
