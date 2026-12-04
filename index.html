@@ -3,210 +3,323 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111318">
+<meta name="theme-color" content="#0b0d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title id="docTitle">Notifier</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title id="docTitle">Sales</title>
 <link id="appleIcon" rel="apple-touch-icon" href="">
 <link id="favicon" rel="icon" href="">
 <link id="manifestLink" rel="manifest" href="">
 <style>
-  :root { --bg:#111318; --card:#1b1e26; --line:#2a2f3a; --text:#eef0f4; --dim:#8a92a3; --accent:#5b8cff; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text);
-         padding:calc(env(safe-area-inset-top) + 16px) 16px 32px; }
-  h1 { font-size:22px; margin:0 0 4px; }
-  p.sub { color:var(--dim); margin:0 0 20px; font-size:14px; }
+  :root { --bg:#0b0d10; --card:#15181d; --line:#262b33; --text:#f1f3f5; --dim:#8b93a1; --green:#2fbf71; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:-apple-system,system-ui,sans-serif; background:var(--bg); color:var(--text);
+         padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 30px); }
+  .top { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .top .ic { width:44px; height:44px; border-radius:11px; background:#000 center/cover no-repeat; border:1px solid var(--line); }
+  .top h1 { font-size:20px; margin:0; } .top p { margin:2px 0 0; color:var(--dim); font-size:13px; }
+  .total { background:linear-gradient(160deg,#143524,#0f1a14); border:1px solid #1f4a33; border-radius:18px; padding:18px; margin-bottom:14px; }
+  .total small { color:#8fd3ad; font-size:13px; } .total .big { font-size:38px; font-weight:700; margin:4px 0; letter-spacing:-.5px; }
+  .total .meta { color:#8fd3ad; font-size:13px; display:flex; justify-content:space-between; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
-  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 12px; }
-  label { display:block; font-size:13px; color:var(--dim); margin:10px 0 6px; }
-  input, textarea, select { width:100%; background:#0d0f13; border:1px solid var(--line); color:var(--text);
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:var(--dim); margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:12px 0 6px; }
+  input, textarea, select { width:100%; background:#0b0d10; border:1px solid var(--line); color:var(--text);
          border-radius:10px; padding:12px; font-size:16px; font-family:inherit; }
-  textarea { resize:vertical; min-height:70px; }
-  button { width:100%; border:0; border-radius:12px; padding:14px; font-size:16px; font-weight:600;
-         background:var(--accent); color:#fff; margin-top:12px; cursor:pointer; }
+  textarea { resize:vertical; min-height:90px; }
+  .two { display:flex; gap:10px; } .two > div { flex:1; }
+  button { width:100%; border:0; border-radius:12px; padding:15px; font-size:16px; font-weight:600;
+         background:var(--green); color:#04140a; margin-top:10px; cursor:pointer; }
   button.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
-  .row { display:flex; gap:12px; align-items:center; }
-  .icon-preview { width:64px; height:64px; border-radius:14px; background:#0d0f13 center/cover no-repeat;
-         border:1px solid var(--line); flex-shrink:0; }
+  button.stop { background:#e5484d; color:#fff; }
   .status { font-size:13px; color:var(--dim); margin-top:10px; min-height:18px; }
-  .preview { display:flex; gap:10px; background:#2a2d36; border-radius:14px; padding:10px 12px; }
-  .preview .pi { width:38px; height:38px; border-radius:9px; background:#0d0f13 center/cover no-repeat; flex-shrink:0; }
-  .preview b { font-size:14px; } .preview div div { font-size:13px; color:#c9cdd6; }
+  .feed { list-style:none; padding:0; margin:0; }
+  .feed li { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .feed li:last-child { border-bottom:0; } .feed .p { color:var(--green); font-weight:600; white-space:nowrap; }
+  .feed .s { color:var(--dim); font-size:12px; }
+  details summary { cursor:pointer; color:var(--dim); font-size:14px; }
+  .hint { font-size:12px; color:var(--dim); margin-top:6px; }
+  .preview { display:flex; gap:10px; background:#2a2d34; border-radius:14px; padding:10px 12px; }
+  .preview .pi { width:38px; height:38px; border-radius:9px; background:#000 center/cover no-repeat; flex-shrink:0; }
+  .preview b { font-size:14px; display:block; } .preview span { font-size:13px; color:#cfd3da; }
 </style>
 </head>
 <body>
-  <h1 id="heading">Notifier</h1>
-  <p class="sub">Set an app name and icon, then send notifications to this phone.</p>
-
-  <!-- 1. Branding -->
-  <div class="card">
-    <h2>App name &amp; icon</h2>
-    <div class="row">
-      <div class="icon-preview" id="iconPreview"></div>
-      <div style="flex:1">
-        <label for="appName" style="margin-top:0">App name</label>
-        <input id="appName" maxlength="30" placeholder="My App">
-      </div>
-    </div>
-    <label for="iconFile">Icon (square image works best)</label>
-    <input id="iconFile" type="file" accept="image/*">
-    <button class="ghost" id="saveBrand">Save name &amp; icon</button>
-    <div class="status" id="brandStatus"></div>
+  <div class="top">
+    <div class="ic" id="topIcon"></div>
+    <div><h1 id="heading">Sales</h1><p id="storeLine">My Store</p></div>
   </div>
 
-  <!-- 2. Permission -->
+  <div class="total">
+    <small>Today's sales</small>
+    <div class="big" id="totalAmt">$0.00</div>
+    <div class="meta"><span id="orderCount">0 orders</span><span id="resetTotal" style="cursor:pointer">Reset</span></div>
+  </div>
+
+  <!-- Send -->
   <div class="card">
-    <h2>Permission</h2>
+    <h2>Get sales</h2>
+    <div class="preview"><div class="pi" id="pvIcon"></div><div><b id="pvTitle"></b><span id="pvBody"></span></div></div>
+    <button id="oneBtn">💸 Send 1 sale</button>
+    <div class="two">
+      <div><label for="every">Every</label>
+        <select id="every">
+          <option value="3">3 sec</option><option value="8" selected>8 sec</option>
+          <option value="20">20 sec</option><option value="60">1 min</option><option value="0">Random 3–30 sec</option>
+        </select></div>
+      <div><label for="howMany">How many</label>
+        <select id="howMany">
+          <option value="5">5</option><option value="10" selected>10</option><option value="25">25</option><option value="9999">Until I stop</option>
+        </select></div>
+    </div>
+    <button id="rushBtn" class="ghost">🚀 Start sales rush</button>
+    <div class="status" id="sendStatus"></div>
+  </div>
+
+  <!-- Feed -->
+  <div class="card">
+    <h2>Recent orders</h2>
+    <ul class="feed" id="feed"><li><span class="s">No orders yet</span></li></ul>
+  </div>
+
+  <!-- Store settings -->
+  <div class="card">
+    <h2>Store</h2>
+    <label for="storeName">Store name</label>
+    <input id="storeName" placeholder="My Store">
+    <div class="two">
+      <div><label for="minP">Min price</label><input id="minP" type="number" inputmode="decimal" min="0"></div>
+      <div><label for="maxP">Max price</label><input id="maxP" type="number" inputmode="decimal" min="0"></div>
+    </div>
+    <label for="currency">Currency symbol</label>
+    <input id="currency" maxlength="3">
+    <label for="products">Products (one per line)</label>
+    <textarea id="products"></textarea>
+    <details style="margin-top:12px">
+      <summary>Notification text</summary>
+      <label for="tTitle">Title</label>
+      <input id="tTitle">
+      <label for="tBody">Message</label>
+      <textarea id="tBody" style="min-height:70px"></textarea>
+      <div class="hint">Use {store} {order} {price} {name} {product} {qty} {total}</div>
+    </details>
+    <button class="ghost" id="saveStore">Save store</button>
+    <div class="status" id="storeStatus"></div>
+  </div>
+
+  <!-- App name / icon / permission -->
+  <div class="card">
+    <h2>App setup</h2>
+    <label for="appName" style="margin-top:0">Home screen name</label>
+    <input id="appName" maxlength="30">
+    <label for="iconFile">Icon</label>
+    <input id="iconFile" type="file" accept="image/*">
+    <button class="ghost" id="saveBrand">Save name &amp; icon</button>
     <button id="permBtn">Allow notifications</button>
     <div class="status" id="permStatus"></div>
   </div>
 
-  <!-- 3. Send -->
-  <div class="card">
-    <h2>Send a notification</h2>
-    <label for="nTitle">Title (blank = app name)</label>
-    <input id="nTitle" placeholder="">
-    <label for="nBody">Message</label>
-    <textarea id="nBody">Hello from your app 👋</textarea>
-    <label for="nDelay">When</label>
-    <select id="nDelay">
-      <option value="0">Now</option>
-      <option value="5">In 5 seconds</option>
-      <option value="30">In 30 seconds</option>
-      <option value="60">In 1 minute</option>
-      <option value="300">In 5 minutes</option>
-    </select>
-    <label>Preview</label>
-    <div class="preview"><div class="pi" id="pvIcon"></div><div><b id="pvTitle"></b><div id="pvBody"></div></div></div>
-    <button id="sendBtn">Send</button>
-    <div class="status" id="sendStatus"></div>
-  </div>
-
 <script>
 const $ = id => document.getElementById(id);
-const DEFAULT_ICON = makeDefaultIcon();
-let settings = loadSettings();
 
-/* ---------- settings ---------- */
-function loadSettings() {
-  try { return Object.assign({ name: "Notifier", icon: DEFAULT_ICON }, JSON.parse(localStorage.getItem("notifier") || "{}")); }
-  catch { return { name: "Notifier", icon: DEFAULT_ICON }; }
+/* ---------- data ---------- */
+const FIRST = ["Jamie","Alex","Taylor","Jordan","Chris","Sam","Morgan","Riley","Casey","Avery","Mia","Liam","Emma","Noah","Olivia","Ethan","Ava","Lucas","Sofia","Mason","Zoe","Leo","Chloe","Kai","Nina","Omar","Priya","Diego","Hana","Marcus"];
+const LAST = "ABCDEFGHJKLMNPRSTVW".split("");
+const DEFAULTS = {
+  name: "Shopify", customIcon: false, icon: "",
+  store: "My Store", min: 19, max: 89, currency: "$",
+  products: "Oversized Hoodie\nGraphic Tee\nCargo Pants\nTrucker Hat\nPhone Case\nCrew Socks (3 pack)",
+  tTitle: "{store}",
+  tBody: "💰 You have a new order for {qty} item{s} totaling {price} from Online Store.",
+  total: 0, orders: 0, nextOrder: 1001, feed: []
+};
+let S = load();
+
+function load() {
+  try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("saleslarp") || "{}")); }
+  catch { return { ...DEFAULTS }; }
 }
-function saveSettings() {
-  try { localStorage.setItem("notifier", JSON.stringify(settings)); } catch {}
+function save() { try { localStorage.setItem("saleslarp", JSON.stringify(S)); } catch {} }
+
+const money = n => S.currency + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---------- make a fake order ---------- */
+function makeOrder() {
+  const list = S.products.split("\n").map(s => s.trim()).filter(Boolean);
+  const qty = Math.random() < 0.75 ? 1 : Math.random() < 0.7 ? 2 : 3;
+  const lo = Math.min(+S.min || 0, +S.max || 0), hi = Math.max(+S.min || 0, +S.max || 0);
+  let unit = lo + Math.random() * (hi - lo);
+  unit = Math.floor(unit) + pick([0.99, 0.0, 0.49, 0.95]);           // realistic-looking prices
+  const price = Math.round(unit * qty * 100) / 100;
+  return {
+    order: "#" + S.nextOrder,
+    name: pick(FIRST) + " " + pick(LAST) + ".",
+    product: list.length ? pick(list) : "Item",
+    qty, price
+  };
 }
 
-/* Default icon: a coloured square with the first letter of the name */
-function makeDefaultIcon(letter = "N") {
+function fill(tpl, o) {
+  return tpl
+    .replace(/\{store\}/g, S.store)
+    .replace(/\{order\}/g, o.order)
+    .replace(/\{price\}/g, money(o.price))
+    .replace(/\{name\}/g, o.name)
+    .replace(/\{product\}/g, o.product)
+    .replace(/\{qty\}/g, o.qty)
+    .replace(/\{s\}/g, o.qty > 1 ? "s" : "")
+    .replace(/\{total\}/g, money(S.total));
+}
+
+/* ---------- send ---------- */
+let swReg = null;
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(() => {});
+
+async function notify(title, body) {
+  const opts = { body, icon: S.icon, badge: S.icon, tag: "o-" + Date.now() + Math.random() };
+  const reg = swReg || (navigator.serviceWorker ? await navigator.serviceWorker.ready.catch(() => null) : null);
+  if (reg) return reg.showNotification(title, opts);
+  new Notification(title, opts);
+}
+
+function canNotify() {
+  if (!("Notification" in window) || Notification.permission !== "granted") {
+    $("sendStatus").textContent = "Allow notifications first (App setup, at the bottom).";
+    return false;
+  }
+  return true;
+}
+
+function sale() {
+  const o = makeOrder();
+  S.nextOrder++; S.orders++; S.total = Math.round((S.total + o.price) * 100) / 100;
+  S.feed.unshift({ ...o, t: Date.now() }); S.feed = S.feed.slice(0, 15);
+  save(); render();
+  notify(fill(S.tTitle, o), fill(S.tBody, o));
+  if (navigator.vibrate) navigator.vibrate(60);
+}
+
+$("oneBtn").onclick = () => { if (canNotify()) { sale(); $("sendStatus").textContent = "Cha-ching ✓"; } };
+
+/* ---------- sales rush ---------- */
+let rushTimer = null, left = 0;
+function nextDelay() { const v = +$("every").value; return (v || 3 + Math.random() * 27) * 1000; }
+function stopRush(msg) {
+  clearTimeout(rushTimer); rushTimer = null;
+  $("rushBtn").textContent = "🚀 Start sales rush"; $("rushBtn").className = "ghost";
+  $("sendStatus").textContent = msg || "Stopped.";
+}
+function tick() {
+  sale(); left--;
+  if (left <= 0) return stopRush("Rush done ✓");
+  $("sendStatus").textContent = left > 5000 ? "Rush running… tap Stop to end." : `Rush running… ${left} more to go.`;
+  rushTimer = setTimeout(tick, nextDelay());
+}
+$("rushBtn").onclick = () => {
+  if (rushTimer) return stopRush();
+  if (!canNotify()) return;
+  left = +$("howMany").value;
+  $("rushBtn").textContent = "⏹ Stop"; $("rushBtn").className = "stop";
+  $("sendStatus").textContent = "Rush started — keep the app open (lock screen is fine for a bit).";
+  rushTimer = setTimeout(tick, 1500);
+};
+
+$("resetTotal").onclick = () => {
+  if (!confirmReset()) return;
+  S.total = 0; S.orders = 0; S.feed = []; save(); render();
+};
+function confirmReset() { return $("resetTotal").textContent === "Tap again" ? true : ($("resetTotal").textContent = "Tap again", setTimeout(() => $("resetTotal").textContent = "Reset", 2500), false); }
+
+/* ---------- render ---------- */
+function render() {
+  $("totalAmt").textContent = money(S.total);
+  $("orderCount").textContent = S.orders + (S.orders === 1 ? " order" : " orders");
+  $("storeLine").textContent = S.store;
+  $("feed").innerHTML = S.feed.length ? S.feed.map(o =>
+    `<li><div>${esc(o.order)} · ${esc(o.name)}<div class="s">${o.qty}× ${esc(o.product)} · ${ago(o.t)}</div></div><span class="p">${money(o.price)}</span></li>`
+  ).join("") : '<li><span class="s">No orders yet</span></li>';
+  const sample = { order: "#" + S.nextOrder, name: "Jamie R.", product: (S.products.split("\n")[0] || "Item").trim(), qty: 1, price: +S.max || 49.99 };
+  $("pvTitle").textContent = fill(S.tTitle, sample);
+  $("pvBody").textContent = fill(S.tBody, sample);
+  $("pvIcon").style.backgroundImage = $("topIcon").style.backgroundImage = `url(${S.icon})`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + "m ago" : Math.floor(s / 3600) + "h ago"; }
+
+/* ---------- store settings ---------- */
+function fillForm() {
+  $("storeName").value = S.store; $("minP").value = S.min; $("maxP").value = S.max;
+  $("currency").value = S.currency; $("products").value = S.products;
+  $("tTitle").value = S.tTitle; $("tBody").value = S.tBody; $("appName").value = S.name;
+}
+$("saveStore").onclick = () => {
+  S.store = $("storeName").value.trim() || "My Store";
+  S.min = parseFloat($("minP").value) || 0; S.max = parseFloat($("maxP").value) || 0;
+  S.currency = $("currency").value || "$"; S.products = $("products").value;
+  S.tTitle = $("tTitle").value; S.tBody = $("tBody").value || DEFAULTS.tBody;
+  save(); render(); $("storeStatus").textContent = "Saved ✓";
+};
+
+/* ---------- app name + icon ---------- */
+function letterIcon(letter) {
   const c = document.createElement("canvas"); c.width = c.height = 192;
   const g = c.getContext("2d");
-  g.fillStyle = "#5b8cff"; g.fillRect(0, 0, 192, 192);
-  g.fillStyle = "#fff"; g.font = "bold 110px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillText(letter.toUpperCase(), 96, 104);
+  g.fillStyle = "#2fbf71"; g.fillRect(0, 0, 192, 192);
+  g.fillStyle = "#fff"; g.font = "bold 110px -apple-system,system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText((letter || "S").toUpperCase(), 96, 104);
   return c.toDataURL("image/png");
 }
-
-/* Resize any uploaded image to a 192x192 square PNG */
 function fileToIcon(file) {
-  return new Promise((resolve, reject) => {
+  return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement("canvas"); c.width = c.height = 192;
       const s = Math.min(img.width, img.height);
       c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 192, 192);
-      resolve(c.toDataURL("image/png"));
+      res(c.toDataURL("image/png"));
     };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+    img.onerror = rej; img.src = URL.createObjectURL(file);
   });
 }
-
-/* Apply name + icon to the page, home-screen icon and install manifest */
 function applyBranding() {
-  const { name, icon } = settings;
-  $("docTitle").textContent = name;
-  $("heading").textContent = name;
-  $("appName").value = name;
-  $("appleIcon").href = icon;   // iPhone uses this when you "Add to Home Screen"
-  $("favicon").href = icon;
-  $("iconPreview").style.backgroundImage = `url(${icon})`;
-  const manifest = {
-    name, short_name: name, start_url: location.href.split("#")[0], display: "standalone",
-    background_color: "#111318", theme_color: "#111318",
-    icons: [{ src: icon, sizes: "192x192", type: "image/png" }, { src: icon, sizes: "512x512", type: "image/png" }]
-  };
+  $("docTitle").textContent = S.name; $("heading").textContent = S.name;
+  $("appleIcon").href = S.icon; $("favicon").href = S.icon;
+  const manifest = { name: S.name, short_name: S.name, start_url: location.href.split("#")[0], display: "standalone",
+    background_color: "#0b0d10", theme_color: "#0b0d10",
+    icons: [{ src: S.icon, sizes: "192x192", type: "image/png" }, { src: S.icon, sizes: "512x512", type: "image/png" }] };
   $("manifestLink").href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
-  updatePreview();
 }
-
-function updatePreview() {
-  $("pvIcon").style.backgroundImage = `url(${settings.icon})`;
-  $("pvTitle").textContent = $("nTitle").value || settings.name;
-  $("pvBody").textContent = $("nBody").value;
-  $("nTitle").placeholder = settings.name;
-}
-
-/* ---------- service worker ---------- */
-let swReg = null;
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(e => console.warn("SW failed", e));
-}
+$("iconFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  S.icon = await fileToIcon(f); S.customIcon = true; render();
+};
+$("saveBrand").onclick = () => {
+  S.name = $("appName").value.trim() || "Sales";
+  if (!S.customIcon) S.icon = letterIcon(S.name[0]);
+  save(); applyBranding(); render();
+  $("permStatus").textContent = "Saved ✓ — delete and re-add the home screen icon to update it.";
+};
 
 /* ---------- permission ---------- */
 function showPerm() {
   if (!("Notification" in window)) {
-    const ios = /iPhone|iPad/.test(navigator.userAgent);
-    $("permStatus").textContent = ios
-      ? "On iPhone: tap Share → Add to Home Screen, then open the app from your home screen."
+    $("permStatus").textContent = /iPhone|iPad/.test(navigator.userAgent)
+      ? "Add to Home Screen first, then open the app from the icon."
       : "This browser doesn't support notifications.";
     return;
   }
-  $("permStatus").textContent = "Status: " + Notification.permission;
+  const p = Notification.permission;
+  $("permBtn").textContent = p === "granted" ? "Notifications allowed ✓" : "Allow notifications";
+  $("permStatus").textContent = p === "denied" ? "Blocked — turn on in Settings → Notifications." : "";
 }
-$("permBtn").onclick = async () => {
-  if (!("Notification" in window)) return showPerm();
-  await Notification.requestPermission();
-  showPerm();
-};
+$("permBtn").onclick = async () => { if ("Notification" in window) await Notification.requestPermission(); showPerm(); };
 
-/* ---------- send ---------- */
-async function notify(title, body) {
-  const opts = { body, icon: settings.icon, badge: settings.icon, tag: "n-" + Date.now(), vibrate: [100, 50, 100] };
-  const reg = swReg || (await navigator.serviceWorker?.ready.catch(() => null));
-  if (reg) return reg.showNotification(title, opts);   // needed on Android + iPhone
-  new Notification(title, opts);                         // desktop fallback
-}
-$("sendBtn").onclick = () => {
-  if (!("Notification" in window) || Notification.permission !== "granted") {
-    $("sendStatus").textContent = "Allow notifications first."; return;
-  }
-  const title = $("nTitle").value || settings.name, body = $("nBody").value;
-  const delay = +$("nDelay").value;
-  if (!delay) { notify(title, body); $("sendStatus").textContent = "Sent ✓"; return; }
-  $("sendStatus").textContent = `Scheduled in ${delay}s — keep the app open (it can be in the background briefly).`;
-  setTimeout(() => { notify(title, body); $("sendStatus").textContent = "Sent ✓"; }, delay * 1000);
-};
-
-/* ---------- branding events ---------- */
-$("iconFile").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  settings.icon = await fileToIcon(f);
-  settings.customIcon = true;
-  $("iconPreview").style.backgroundImage = `url(${settings.icon})`;
-  updatePreview();
-};
-$("saveBrand").onclick = () => {
-  const name = $("appName").value.trim() || "Notifier";
-  settings.name = name;
-  if (!settings.customIcon) settings.icon = makeDefaultIcon(name[0]);  // letter icon follows the name
-  saveSettings(); applyBranding();
-  $("brandStatus").textContent = "Saved ✓ — re-add to home screen to update the installed icon.";
-};
-["nTitle", "nBody"].forEach(id => $(id).addEventListener("input", updatePreview));
-
-if (!settings.customIcon) settings.icon = makeDefaultIcon(settings.name[0]);
-applyBranding(); showPerm();
+/* ---------- start ---------- */
+if (!S.customIcon || !S.icon) S.icon = S.customIcon && S.icon ? S.icon : letterIcon(S.name[0]);
+fillForm(); applyBranding(); render(); showPerm();
+setInterval(render, 30000);
 </script>
 </body>
 </html>
