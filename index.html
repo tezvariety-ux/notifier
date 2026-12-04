@@ -92,6 +92,8 @@
       <div><label for="minP">Min price</label><input id="minP" type="number" inputmode="decimal" min="0"></div>
       <div><label for="maxP">Max price</label><input id="maxP" type="number" inputmode="decimal" min="0"></div>
     </div>
+    <label for="nextOrd">Next order number</label>
+    <input id="nextOrd" type="number" inputmode="numeric" min="1">
     <label for="currency">Currency symbol</label>
     <input id="currency" maxlength="3">
     <label for="products">Products (one per line)</label>
@@ -102,7 +104,7 @@
       <input id="tTitle">
       <label for="tBody">Message</label>
       <textarea id="tBody" style="min-height:70px"></textarea>
-      <div class="hint">Use {store} {order} {price} {name} {product} {qty} {total}</div>
+      <div class="hint">Use {store} {order} {price} {name} {product} {qty} {s} {total}</div>
     </details>
     <button class="ghost" id="saveStore">Save store</button>
     <div class="status" id="storeStatus"></div>
@@ -128,13 +130,14 @@ const FIRST = ["Jamie","Alex","Taylor","Jordan","Chris","Sam","Morgan","Riley","
 const LAST = "ABCDEFGHJKLMNPRSTVW".split("");
 const DEFAULTS = {
   name: "Shopify", customIcon: false, icon: "",
-  store: "My Store", min: 19, max: 89, currency: "$",
+  store: "MY STORE", min: 19, max: 89, currency: "$",
   products: "Oversized Hoodie\nGraphic Tee\nCargo Pants\nTrucker Hat\nPhone Case\nCrew Socks (3 pack)",
-  tTitle: "{store}",
-  tBody: "💰 You have a new order for {qty} item{s} totaling {price} from Online Store.",
+  tTitle: "Order {order}",
+  tBody: "{price}, {qty} item{s} from Online Store • {store}",
   total: 0, orders: 0, nextOrder: 1001, feed: []
 };
 let S = load();
+if (S.v !== 2) { S.tTitle = DEFAULTS.tTitle; S.tBody = DEFAULTS.tBody; S.name = S.name === "Sales" ? "Shopify" : S.name; S.v = 2; }
 
 function load() {
   try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem("saleslarp") || "{}")); }
@@ -196,7 +199,7 @@ function sale() {
   const o = makeOrder();
   S.nextOrder++; S.orders++; S.total = Math.round((S.total + o.price) * 100) / 100;
   S.feed.unshift({ ...o, t: Date.now() }); S.feed = S.feed.slice(0, 15);
-  save(); render();
+  save(); render(); $("nextOrd").value = S.nextOrder;
   notify(fill(S.tTitle, o), fill(S.tBody, o));
   if (navigator.vibrate) navigator.vibrate(60);
 }
@@ -251,13 +254,14 @@ function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? "just now" 
 /* ---------- store settings ---------- */
 function fillForm() {
   $("storeName").value = S.store; $("minP").value = S.min; $("maxP").value = S.max;
-  $("currency").value = S.currency; $("products").value = S.products;
+  $("currency").value = S.currency; $("products").value = S.products; $("nextOrd").value = S.nextOrder;
   $("tTitle").value = S.tTitle; $("tBody").value = S.tBody; $("appName").value = S.name;
 }
 $("saveStore").onclick = () => {
   S.store = $("storeName").value.trim() || "My Store";
   S.min = parseFloat($("minP").value) || 0; S.max = parseFloat($("maxP").value) || 0;
   S.currency = $("currency").value || "$"; S.products = $("products").value;
+  S.nextOrder = parseInt($("nextOrd").value) || S.nextOrder;
   S.tTitle = $("tTitle").value; S.tBody = $("tBody").value || DEFAULTS.tBody;
   save(); render(); $("storeStatus").textContent = "Saved ✓";
 };
